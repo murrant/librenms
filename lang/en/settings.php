@@ -2345,10 +2345,10 @@ return [
                 'description' => 'Create eventlog for snmptraps',
                 'help' => 'Independently of the action that is mapped to the trap',
             ],
-            'eventlog_detailed' => [
-                'description' => 'Enable detailed logs',
-                'help' => 'Add all OIDs received with the trap in the eventlog',
-            ],
+        ],
+        'snmptraps_purge' => [
+            'description' => 'SNMP traps older than',
+            'help' => 'Cleanup done by the scheduler',
         ],
         'ssl_certificates' => [
             'auto_discover' => [

@@ -156,6 +156,16 @@
     "builder": {"condition":"AND","rules":[{"id":"syslog.timestamp","field":"syslog.timestamp","type":"datetime","input":"text","operator":"greater_or_equal","value":"`macros.past_5m`"},{"id":"syslog.msg","field":"syslog.msg","type":"string","input":"text","operator":"regex","value":".*authentication failure.*"}],"valid":true}
   },
   {
+    "name": "SNMP Trap, Authentication failure on Device",
+    "severity": "warning",
+    "builder": {"condition":"AND","rules":[{"id":"snmptraps.received_at","field":"snmptraps.received_at","type":"datetime","input":"text","operator":"greater_or_equal","value":"`macros.past_5m`"},{"id":"snmptraps.trap_oid","field":"snmptraps.trap_oid","type":"string","input":"text","operator":"equal","value":"SNMPv2-MIB::authenticationFailure"}],"valid":true}
+  },
+  {
+    "name": "SNMP Trap, Unhandled trap received",
+    "severity": "warning",
+    "builder": {"condition":"AND","rules":[{"id":"snmptraps.received_at","field":"snmptraps.received_at","type":"datetime","input":"text","operator":"greater_or_equal","value":"`macros.past_5m`"},{"id":"snmptraps.handled","field":"snmptraps.handled","type":"string","input":"text","operator":"equal","value":"0"}],"valid":true}
+  },
+  {
     "name": "Service warning",
     "builder": {"condition":"AND","rules":[{"id":"services.service_status","field":"services.service_status","type":"string","input":"text","operator":"equal","value":"1"}],"valid":true}
   },

@@ -1892,10 +1892,6 @@ return [
                 'description' => 'Criar registro de eventos para snmptraps',
                 'help' => 'Independentemente da ação que pode ser mapeada para o trap',
             ],
-            'eventlog_detailed' => [
-                'description' => 'Habilitar logs detalhados',
-                'help' => 'Adicionar todos os OIDs recebidos com o trap no registro de eventos',
-            ],
         ],
         'snmpwalk' => [
             'description' => 'Caminho para snmpwalk',

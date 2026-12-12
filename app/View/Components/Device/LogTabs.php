@@ -57,6 +57,13 @@ class LogTabs extends Component
             ];
         }
 
+        if ($this->tab === 'snmptraps' || $this->device->snmptraps()->exists()) {
+            $this->tabs['snmptraps'] = [
+                'text' => __('snmptraps.title'),
+                'link' => route('device.snmptraps', $this->device->device_id),
+            ];
+        }
+
         if (LibrenmsConfig::get('graylog.server')) {
             $this->tabs['graylog'] = [
                 'text' => __('Graylog'),

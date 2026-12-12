@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Device;
 use App\Models\Eventlog;
+use App\Models\Snmptrap;
 use App\Models\Syslog;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -52,6 +53,19 @@ class LogController extends Controller
             'filterFields' => Syslog::filterFieldDefinitions(withDevice: ! $device instanceof Device),
             'from' => $request->string('from')->value(),
             'to' => $request->string('to')->value(),
+        ]);
+    }
+
+    public function snmptraps(Request $request, Device $device): View
+    {
+        $this->authorizeLogPage(Snmptrap::class, $device);
+
+        $request->validate(Snmptrap::filterValidationRules());
+
+        return view('device.tabs.logs.snmptraps', [
+            'device' => $device,
+            'filter' => $request->array('filter'),
+            'filterFields' => Snmptrap::filterFieldDefinitions(),
         ]);
     }
 

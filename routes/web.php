@@ -30,8 +30,8 @@ use App\Http\Controllers\DeviceGroupController;
 use App\Http\Controllers\DevicesController;
 use App\Http\Controllers\FaultsController;
 use App\Http\Controllers\FirstRunController;
-use App\Http\Controllers\GraphController;
 use App\Http\Controllers\GraphAnnotationsController;
+use App\Http\Controllers\GraphController;
 use App\Http\Controllers\GraphDataController;
 use App\Http\Controllers\GraphsPageController;
 use App\Http\Controllers\Install;
@@ -360,6 +360,7 @@ Route::middleware(['auth'])->group(function (): void {
         Route::get('logs/eventlog', [LogController::class, 'eventlog'])->middleware('saved-filter:device.eventlog')->name('eventlog');
         Route::get('logs/graylog', [LogController::class, 'graylog'])->name('graylog');
         Route::get('logs/outages', Device\Tabs\OutagesController::class)->name('outages');
+        Route::get('logs/snmptraps', [LogController::class, 'snmptraps'])->middleware('saved-filter:device.snmptraps')->name('snmptraps');
         Route::get('logs/syslog', [LogController::class, 'syslog'])->middleware('saved-filter:device.syslog')->name('syslog');
         Route::get('apps', [Device\Tabs\AppsController::class, 'index'])->name('apps')->whereNumber('device');
         Route::get('graphs', [Device\Tabs\GraphsController::class, 'index'])->name('graphs')->whereNumber('device');
@@ -630,6 +631,7 @@ Route::middleware(['auth'])->group(function (): void {
             Route::get('sensors/export', [Table\SensorsController::class, 'export'])->name('table.sensors.export');
             Route::post('storages', Table\StoragesController::class)->name('table.storages');
             Route::get('storages/export', [Table\StoragesController::class, 'export'])->name('table.storages.export');
+            Route::post('snmptraps', Table\SnmptrapController::class)->name('table.snmptraps');
             Route::post('syslog', Table\SyslogController::class)->name('table.syslog');
             Route::post('printer-supply', Table\PrinterSupplyController::class)->name('table.printer-supply');
             Route::post('tnmsne', Table\TnmsneController::class)->name('table.tnmsne');

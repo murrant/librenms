@@ -5997,20 +5997,13 @@
                 "all": "All"
             }
         },
-        "snmptraps.eventlog_detailed": {
-            "default": false,
-            "order": 1,
-            "group": "external",
-            "section": "snmptrapd",
-            "type": "boolean",
-            "when": {
-                "setting": "snmptraps.eventlog",
-                "operator": "in",
-                "value": [
-                    "all",
-                    "unhandled"
-                ]
-            }
+        "snmptraps_purge": {
+            "default": 30,
+            "units": "days",
+            "group": "system",
+            "section": "cleanup",
+            "order": 7,
+            "type": "integer"
         },
         "page_refresh": {
             "default": 300,

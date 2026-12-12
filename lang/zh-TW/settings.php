@@ -2497,10 +2497,6 @@ return [
                 'description' => '為 snmptraps 建立事件記錄',
                 'help' => '獨立於可能對應到該 trap 的動作之外',
             ],
-            'eventlog_detailed' => [
-                'description' => '啟用詳細記錄',
-                'help' => '將 trap 收到的所有 OID 加入事件記錄中',
-            ],
         ],
         'ssl_certificates' => [
             'auto_discover' => [

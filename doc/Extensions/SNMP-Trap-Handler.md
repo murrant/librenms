@@ -184,12 +184,20 @@ the SNMP engine. Every trap sends a value.
 Enter two single quotation marks `''` in the commands below. The
 command then takes the value from your operating system.
 
+### Stored traps
+
+LibreNMS stores every received trap, with its varbinds, in its own table.
+See them on the Logs / SNMP Traps tab of a device. Each trap shows whether
+a handler processed it.
+
+Stored traps are removed after `snmptraps_purge` days (default 30), see
+[Cleanup Options](../Support/Cleanup-options.md).
+
 ### Event logging
 
 You can configure generic event logging for SNMP traps. It logs
-an event of the type trap for received traps. These events can be used for alerting.
-By default, only the TrapOID is logged. But you can enable the "detailed" variant,
-and all the data of the trap.
+an event of the type trap, with the TrapOID, for received traps. These events
+can be used for alerting. The varbinds are in the stored trap.
 
 The parameter can be found in General Settings / External / SNMP Traps Integration.
 
@@ -198,7 +206,6 @@ It can also be configured in your config.
 !!! setting "external/snmptrapd"
     ```bash
     lnms config:set snmptraps.eventlog 'unhandled'
-    lnms config:set snmptraps.eventlog_detailed false
     ```
 
 Valid options are:

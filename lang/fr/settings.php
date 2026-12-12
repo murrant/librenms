@@ -1014,10 +1014,6 @@ return [
                 'description' => 'Journaliser les traps SNMP',
                 'help' => 'En plus de toute action déjà effectuée',
             ],
-            'eventlog_detailed' => [
-                'description' => 'Journalisation détaillée',
-                'help' => 'Ajouter tous les OIDs recus dans le trap',
-            ],
         ],
         'snmpwalk' => [
             'description' => 'Chemin vers `snmpwalk`',

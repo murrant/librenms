@@ -28,17 +28,22 @@ declare(strict_types=1);
 
 namespace LibreNMS\Tests\Feature\SnmpTraps;
 
+use App\Models\AlertRule;
 use App\Models\Device;
 use App\Models\Eventlog;
 use App\Models\Ipv4Address;
 use App\Models\Port;
+use App\Models\Snmptrap;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use LibreNMS\Alerting\AlertRuleDefinitions;
+use LibreNMS\Enum\AlertState;
 use LibreNMS\Enum\Severity;
 use LibreNMS\Snmptrap\Dispatcher;
 use LibreNMS\Snmptrap\Trap;
 use LibreNMS\Tests\Traits\RequiresDatabase;
 use Log;
 use Mockery;
+use PHPUnit\Framework\Attributes\TestWith;
 
 final class CommonTrapTest extends SnmpTrapTestCase
 {
@@ -105,6 +110,64 @@ SNMPv2-MIB::snmpTrapOID.0 SNMPv2-MIB::someOid\n";
         $this->assertEquals('SNMPv2-MIB::someOid', $eventlog->message, 'Trap eventlog message incorrect');
         $this->assertEquals('trap', $eventlog->type, 'Trap eventlog type incorrect');
         $this->assertSame(Severity::Info, $eventlog->severity, 'Trap eventlog severity incorrect');
+    }
+
+    public function testTrapsAreStored(): void
+    {
+        $device = Device::factory()->create(); /** @var Device $device */
+        $handled = "$device->hostname
+UDP: [$device->ip]:64610->[192.168.5.5]:162
+DISMAN-EVENT-MIB::sysUpTimeInstance 198:2:10:48.91
+SNMPv2-MIB::snmpTrapOID.0 SNMPv2-MIB::authenticationFailure
+SNMPv2-MIB::sysName.0 \"router/1\"\n";
+        $unhandled = "$device->hostname
+UDP: [$device->ip]:64610->[192.168.5.5]:162
+SNMPv2-MIB::snmpTrapOID.0 SNMPv2-MIB::someOid\n";
+
+        Dispatcher::handle(new Trap($handled));
+        Dispatcher::handle(new Trap($unhandled));
+
+        $traps = Snmptrap::where('device_id', $device->device_id)->orderBy('id')->get();
+        $this->assertSame(['SNMPv2-MIB::authenticationFailure', 'SNMPv2-MIB::someOid'], $traps->pluck('trap_oid')->all());
+        $this->assertSame([true, false], $traps->pluck('handled')->all());
+        $this->assertSame($device->ip, $traps[0]->ip);
+        $this->assertSame([
+            ['oid' => 'DISMAN-EVENT-MIB::sysUpTimeInstance', 'value' => '198:2:10:48.91'],
+            ['oid' => 'SNMPv2-MIB::sysName.0', 'value' => 'router/1'],
+        ], $traps[0]->varbinds);
+    }
+
+    #[TestWith(['SNMP Trap, Authentication failure on Device', 'SNMPv2-MIB::authenticationFailure', 'SNMPv2-MIB::someOid'])]
+    #[TestWith(['SNMP Trap, Unhandled trap received', 'SNMPv2-MIB::someOid', 'SNMPv2-MIB::authenticationFailure'])]
+    public function testCollectionRulesAlertOnStoredTraps(string $ruleName, string $alertingOid, string $quietOid): void
+    {
+        $definition = collect(AlertRuleDefinitions::all())->firstWhere('name', $ruleName);
+        $rule = AlertRule::factory()->create(['query' => '', 'builder' => $definition['builder']]);
+        $quietDevice = Device::factory()->create(); /** @var Device $quietDevice */
+        $alertingDevice = Device::factory()->create(); /** @var Device $alertingDevice */
+        foreach ([$quietOid => $quietDevice, $alertingOid => $alertingDevice] as $oid => $device) {
+            Dispatcher::handle(new Trap("$device->hostname
+UDP: [$device->ip]:64610->[192.168.5.5]:162
+SNMPv2-MIB::snmpTrapOID.0 $oid\n"));
+        }
+
+        $this->assertDatabaseMissing('alerts', ['device_id' => $quietDevice->device_id, 'rule_id' => $rule->id, 'state' => AlertState::ACTIVE]);
+        $this->assertDatabaseHas('alerts', ['device_id' => $alertingDevice->device_id, 'rule_id' => $rule->id, 'state' => AlertState::ACTIVE]);
+    }
+
+    public function testTrapFromUnknownSourceIsStored(): void
+    {
+        $trapText = "unknown.example.com
+UDP: [192.0.2.123]:64610->[192.168.5.5]:162
+SNMPv2-MIB::snmpTrapOID.0 SNMPv2-MIB::coldStart\n";
+
+        $this->assertFalse(Dispatcher::handle(new Trap($trapText)));
+
+        $trap = Snmptrap::where('ip', '192.0.2.123')->sole();
+        $this->assertNull($trap->device_id);
+        $this->assertSame('unknown.example.com', $trap->hostname);
+        $this->assertSame('SNMPv2-MIB::coldStart', $trap->trap_oid);
+        $this->assertFalse($trap->handled);
     }
 
     public function testAuthorization(): void

@@ -2434,6 +2434,23 @@ slas:
     PRIMARY: { Name: PRIMARY, Columns: [sla_id], Unique: true, Type: BTREE }
     slas_device_id_index: { Name: slas_device_id_index, Columns: [device_id], Unique: false, Type: BTREE }
     slas_device_id_sla_nr_unique: { Name: slas_device_id_sla_nr_unique, Columns: [device_id, sla_nr], Unique: true, Type: BTREE }
+snmptraps:
+  Columns:
+    - { Field: id, Type: 'bigint unsigned', 'Null': false, Extra: auto_increment }
+    - { Field: device_id, Type: 'int unsigned', 'Null': true, Extra: '' }
+    - { Field: hostname, Type: varchar(255), 'Null': false, Extra: '' }
+    - { Field: ip, Type: varchar(45), 'Null': false, Extra: '' }
+    - { Field: trap_oid, Type: varchar(255), 'Null': false, Extra: '', Default: '' }
+    - { Field: varbinds, Type: longtext, 'Null': false, Extra: '' }
+    - { Field: handled, Type: tinyint, 'Null': false, Extra: '', Default: '0' }
+    - { Field: received_at, Type: datetime, 'Null': false, Extra: '' }
+  Indexes:
+    PRIMARY: { Name: PRIMARY, Columns: [id], Unique: true, Type: BTREE }
+    snmptraps_device_id_received_at_index: { Name: snmptraps_device_id_received_at_index, Columns: [device_id, received_at], Unique: false, Type: BTREE }
+    snmptraps_received_at_index: { Name: snmptraps_received_at_index, Columns: [received_at], Unique: false, Type: BTREE }
+    snmptraps_trap_oid_index: { Name: snmptraps_trap_oid_index, Columns: [trap_oid], Unique: false, Type: BTREE }
+  Constraints:
+    snmptraps_device_id_foreign: { name: snmptraps_device_id_foreign, foreign_key: device_id, table: devices, key: device_id, extra: 'ON DELETE CASCADE' }
 ssl_certificates:
   Columns:
     - { Field: id, Type: 'bigint unsigned', 'Null': false, Extra: auto_increment }

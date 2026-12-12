@@ -1484,6 +1484,14 @@ class Device extends BaseModel
     }
 
     /**
+     * @return HasMany<Snmptrap, $this>
+     */
+    public function snmptraps(): HasMany
+    {
+        return $this->hasMany(Snmptrap::class, 'device_id', 'device_id');
+    }
+
+    /**
      * @return HasMany<SslCertificate, $this>
      */
     public function sslCertificates(): HasMany

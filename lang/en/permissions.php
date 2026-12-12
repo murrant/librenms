@@ -312,6 +312,12 @@ return [
         'update' => ['label' => 'Edit settings', 'description' => 'Change global settings.', 'risk' => 'Settings include program paths and credentials, so this is close to full control.'],
     ],
 
+    'snmptrap' => [
+        'title' => 'SNMP Traps',
+        'viewAll' => ['label' => 'View all SNMP traps', 'description' => 'See traps from every device.'],
+        'view' => ['label' => 'View SNMP traps', 'description' => 'See traps from devices the user can access.'],
+    ],
+
     'ssl-certificate' => [
         'title' => 'SSL Certificates',
         'viewAll' => ['label' => 'View all certificates', 'description' => 'See every monitored SSL certificate.'],

@@ -2441,10 +2441,6 @@ return [
                 'description' => 'Skapa händelselogg för snmptraps',
                 'help' => 'Oberoende av åtgärden som kan vara mappad till fällan',
             ],
-            'eventlog_detailed' => [
-                'description' => 'Aktivera detaljerade loggar',
-                'help' => 'Lägg till alla OID som tagits emot med fällan i händelseloggen',
-            ],
         ],
         'snmpwalk' => [
             'description' => 'Vägen till snmpwalk',

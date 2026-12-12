@@ -103,15 +103,17 @@ class Trap
     }
 
     /**
-     * Render the Trap for debugging purpose
+     * Every varbind except the trap oid, in the order received
+     *
+     * @return list<array{oid: string, value: string}>
      */
-    public function toString(bool $detailed = false): string
+    public function getVarbinds(): array
     {
-        if ($detailed) {
-            return $this->getTrapOid() . "\n" . json_encode($this->oid_data->reject(fn ($value, $key) => Str::contains($key, 'SNMPv2-MIB::snmpTrapOID.0'))->all());
-        }
-
-        return $this->getTrapOid();
+        return $this->oid_data
+            ->reject(fn ($value, $oid) => $oid === 'SNMPv2-MIB::snmpTrapOID.0')
+            ->map(fn ($value, $oid) => ['oid' => (string) $oid, 'value' => $value])
+            ->values()
+            ->all();
     }
 
     /**

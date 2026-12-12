@@ -217,6 +217,10 @@ groups:
         - settings.view
         - settings.update
 
+    snmptrap:
+        - snmptrap.viewAll
+        - snmptrap.view
+
     ssl-certificate:
         - ssl-certificate.viewAll
         - ssl-certificate.view

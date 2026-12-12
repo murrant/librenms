@@ -391,6 +391,16 @@ return [
         'converting' => 'Converting :file:',
         'summary' => 'Converted: :converted  Failed: :failed  Skipped: :skipped',
     ],
+    'maintenance:cleanup-snmptraps' => [
+        'description' => 'Cleanup SNMP traps older than a specified number of days',
+        'arguments' => [
+            'days' => 'Number of days to keep SNMP traps (default: snmptraps_purge configured value)',
+        ],
+        'bad_days_input' => 'Days must be numeric',
+        'bad_days_setting' => 'SNMP trap cleanup is disabled because the snmptraps_purge setting is invalid',
+        'delete' => 'Cleared SNMP traps older than :days days (:count rows)',
+        'disabled' => 'SNMP trap cleanup is disabled, because days <= 0',
+    ],
     'maintenance:cleanup-syslog' => [
         'description' => 'Cleanup syslog entries older than a specified number of days',
         'arguments' => [

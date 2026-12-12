@@ -2079,10 +2079,6 @@ return [
                 'description' => 'SNMP 트랩 이벤트 로그 생성',
                 'help' => '트랩에 매핑된 작업과 독립적으로',
             ],
-            'eventlog_detailed' => [
-                'description' => '상세 로그 활성화',
-                'help' => '트랩과 함께 수신된 모든 OID를 이벤트 로그에 추가합니다',
-            ],
         ],
         'snmpwalk' => [
             'description' => 'snmpwalk 경로',

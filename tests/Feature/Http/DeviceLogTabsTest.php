@@ -36,6 +36,7 @@ class DeviceLogTabsTest extends TestCase
             'device eventlog' => ['device.eventlog', true, 'search'],
             'global syslog' => ['syslog', false, 'program'],
             'global eventlog' => ['eventlog', false, 'search'],
+            'device snmptraps' => ['device.snmptraps', true, 'trap_oid'],
         ];
     }
 

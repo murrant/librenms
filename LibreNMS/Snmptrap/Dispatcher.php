@@ -27,7 +27,9 @@
 namespace LibreNMS\Snmptrap;
 
 use App\Facades\LibrenmsConfig;
+use App\Models\Device;
 use App\Models\Eventlog;
+use App\Models\Snmptrap;
 use LibreNMS\Alert\AlertRules;
 use LibreNMS\Snmptrap\Handlers\Fallback;
 use Log;
@@ -39,8 +41,10 @@ class Dispatcher
      */
     public static function handle(Trap $trap): bool
     {
-        if (! $trap->getDevice() instanceof \App\Models\Device) {
+        $device = $trap->getDevice();
+        if (! $device instanceof Device) {
             Log::warning('Could not find device for trap', ['trap_text' => $trap->raw]);
+            self::store($trap, null, false);
 
             return false;
         }
@@ -49,7 +53,8 @@ class Dispatcher
             // Even the TrapOid is not properly converted to text, so snmptrapd is probably not
             // configured with any MIBs (-M and/or -m).
             // LibreNMS snmptraps code cannot process received data. Let's inform the user.
-            Eventlog::log('Misconfigured MIBS or MIBDIRS for snmptrapd, check https://docs.librenms.org/Extensions/SNMP-Trap-Handler/ : ' . $trap->raw, $trap->getDevice(), 'system');
+            Eventlog::log('Misconfigured MIBS or MIBDIRS for snmptrapd, check https://docs.librenms.org/Extensions/SNMP-Trap-Handler/ : ' . $trap->raw, $device, 'system');
+            self::store($trap, $device, false);
 
             return false;
         }
@@ -57,20 +62,32 @@ class Dispatcher
         // note, this doesn't clear the resolved SnpmtrapHandler so only one per run
         /** @var \LibreNMS\Interfaces\SnmptrapHandler $handler */
         $handler = app(\LibreNMS\Interfaces\SnmptrapHandler::class, [$trap->getTrapOid()]);
-        $handler->handle($trap->getDevice(), $trap);
+        $handler->handle($device, $trap);
+
+        $fallback = $handler instanceof Fallback;
+        self::store($trap, $device, ! $fallback);
 
         // log an event if appropriate
-        $fallback = $handler instanceof Fallback;
         $logging = LibrenmsConfig::get('snmptraps.eventlog', 'unhandled');
-        $detailed = LibrenmsConfig::get('snmptraps.eventlog_detailed', false);
         if ($logging == 'all' || ($fallback && $logging == 'unhandled')) {
-            $trap->log($trap->toString($detailed));
-        }
-        if ($logging != 'none' || ! $fallback) {
-            $rules = new AlertRules($trap->getDevice());
-            $rules->run();
+            $trap->log($trap->getTrapOid());
         }
 
+        new AlertRules($device)->run();
+
         return ! $fallback;
+    }
+
+    private static function store(Trap $trap, ?Device $device, bool $handled): void
+    {
+        Snmptrap::create([
+            'device_id' => $device?->device_id,
+            'hostname' => $trap->hostname,
+            'ip' => (string) $trap->ip,
+            'trap_oid' => $trap->getTrapOid(),
+            'varbinds' => $trap->getVarbinds(),
+            'handled' => $handled,
+            'received_at' => now(),
+        ]);
     }
 }
