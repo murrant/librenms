@@ -110,8 +110,8 @@ class Trap
     public function getVarbinds(): array
     {
         return $this->oid_data
-            ->reject(fn ($value, $oid) => $oid === 'SNMPv2-MIB::snmpTrapOID.0')
-            ->map(fn ($value, $oid) => ['oid' => (string) $oid, 'value' => $value])
+            ->reject(fn ($value, $oid): bool => $oid === 'SNMPv2-MIB::snmpTrapOID.0')
+            ->map(fn ($value, $oid): array => ['oid' => (string) $oid, 'value' => $value])
             ->values()
             ->all();
     }
