@@ -68,7 +68,7 @@ class PortsPoe implements Module
             $port = PortCache::get($poe->port_id);
 
             return $port !== null && $port->device_id === $device->device_id && ! $port->deleted && ! $port->disabled && $poe->hasReadings();
-        })->each($this->implyEnabled(...));
+        })->each(fn (PortPoe $poe) => $poe->implyEnabled());
 
         ModuleModelObserver::observe(PortPoe::class);
         $this->syncModels($device, 'portsPoe', $ports, $device->portsPoe()->get());
@@ -85,6 +85,9 @@ class PortsPoe implements Module
             && $this->pollablePorts($os->getDevice())->exists();
     }
 
+    /**
+     * Polling updates the readings, the settings keep their discovered values.
+     */
     public function poll(OS $os, WriteInterface $datastore): void
     {
         if (! $os instanceof PoePolling) {
@@ -100,12 +103,11 @@ class PortsPoe implements Module
         }
 
         $ports = $this->pollablePorts($os->getDevice())->get()->each(function (PortPoe $poe) use ($readings): void {
-            $reading = $readings->get($poe->poe_index);
-            $poe->fill($reading?->only(PortPoe::READINGS) ?? array_fill_keys(PortPoe::READINGS, null));
-            $this->implyEnabled($poe);
+            $poe->fill($readings->get($poe->poe_index)?->only(PortPoe::READINGS) ?? array_fill_keys(PortPoe::READINGS, null));
+            $poe->implyEnabled();
         });
 
-        PortPoe::upsert($ports->map(fn (PortPoe $poe) => Arr::only($poe->getAttributes(), ['port_id', 'poe_index', ...PortPoe::READINGS]))->all(), ['port_id']);
+        PortPoe::upsert($ports->map(fn (PortPoe $poe) => Arr::only($poe->getAttributes(), ['port_id', 'poe_index', ...PortPoe::SETTINGS, ...PortPoe::READINGS]))->all(), ['port_id']);
 
         $rrdDefinition = RrdDefinition::make()
             ->addDataset('PortPwrAllocated', 'GAUGE', 0)
@@ -148,13 +150,8 @@ class PortsPoe implements Module
     {
         return [
             'ports_poe' => $device->portsPoe()->getQuery()->orderBy('ports.ifIndex')
-                ->get(['ports.ifIndex', 'poe_index', ...PortPoe::READINGS]),
+                ->get(['ports.ifIndex', 'poe_index', 'consumption', 'available', 'allocated', 'peak', 'class', 'enabled', 'status']),
         ];
-    }
-
-    private function implyEnabled(PortPoe $poe): void
-    {
-        $poe->enabled ??= $poe->status?->impliesEnabled() ?? ($poe->consumption > 0 ? true : null);
     }
 
     private static function milliwatts(int|float|null $watts): int|float|null

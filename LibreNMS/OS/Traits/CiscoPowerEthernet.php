@@ -10,14 +10,24 @@ use SnmpQuery;
 
 trait CiscoPowerEthernet
 {
+    /** Allocated and available power depend on the powered device */
+    private const POE_READINGS = [
+        'POWER-ETHERNET-MIB::pethPsePortDetectionStatus',
+        'POWER-ETHERNET-MIB::pethPsePortPowerClassifications',
+        'CISCO-POWER-ETHERNET-EXT-MIB::cpeExtPsePortPwrAllocated',
+        'CISCO-POWER-ETHERNET-EXT-MIB::cpeExtPsePortPwrAvailable',
+        'CISCO-POWER-ETHERNET-EXT-MIB::cpeExtPsePortPwrConsumption',
+        'CISCO-POWER-ETHERNET-EXT-MIB::cpeExtPsePortMaxPwrDrawn',
+    ];
+
     /**
      * @return Collection<int, PortPoe>
      */
     public function discoverPoe(): Collection
     {
-        $supplies = $this->pollPoe();
+        $supplies = $this->ciscoPoe(['POWER-ETHERNET-MIB::pethPsePortAdminEnable', 'CISCO-POWER-ETHERNET-EXT-MIB::cpeExtPsePortEnable', ...self::POE_READINGS]);
         if ($supplies->isEmpty()) {
-            return new Collection;
+            return $supplies;
         }
 
         // supplies are indexed by group.port
@@ -38,22 +48,21 @@ trait CiscoPowerEthernet
     }
 
     /**
+     * @param  Collection<int, PortPoe>  $ports
      * @return Collection<int|string, PortPoe>
      */
-    public function pollPoe(): Collection
+    public function pollPoe(Collection $ports): Collection
     {
-        $supplies = SnmpQuery::walk([
-            'POWER-ETHERNET-MIB::pethPsePortAdminEnable',
-            'POWER-ETHERNET-MIB::pethPsePortDetectionStatus',
-            'POWER-ETHERNET-MIB::pethPsePortPowerClassifications',
-            'CISCO-POWER-ETHERNET-EXT-MIB::cpeExtPsePortEnable',
-            'CISCO-POWER-ETHERNET-EXT-MIB::cpeExtPsePortPwrAllocated',
-            'CISCO-POWER-ETHERNET-EXT-MIB::cpeExtPsePortPwrAvailable',
-            'CISCO-POWER-ETHERNET-EXT-MIB::cpeExtPsePortPwrConsumption',
-            'CISCO-POWER-ETHERNET-EXT-MIB::cpeExtPsePortMaxPwrDrawn',
-        ])->throwIfConnectionError()->valuesByIndex();
+        return $this->ciscoPoe(self::POE_READINGS);
+    }
 
-        return collect($supplies)->map(fn (array $supply): PortPoe => new PortPoe([
+    /**
+     * @param  string[]  $oids
+     * @return Collection<int|string, PortPoe>
+     */
+    private function ciscoPoe(array $oids): Collection
+    {
+        return collect(SnmpQuery::walk($oids)->throwIfConnectionError()->valuesByIndex())->map(fn (array $supply): PortPoe => new PortPoe([
             'allocated' => isset($supply['CISCO-POWER-ETHERNET-EXT-MIB::cpeExtPsePortPwrAllocated']) ? $supply['CISCO-POWER-ETHERNET-EXT-MIB::cpeExtPsePortPwrAllocated'] / 1000 : null,
             'available' => isset($supply['CISCO-POWER-ETHERNET-EXT-MIB::cpeExtPsePortPwrAvailable']) ? $supply['CISCO-POWER-ETHERNET-EXT-MIB::cpeExtPsePortPwrAvailable'] / 1000 : null,
             'consumption' => isset($supply['CISCO-POWER-ETHERNET-EXT-MIB::cpeExtPsePortPwrConsumption']) ? $supply['CISCO-POWER-ETHERNET-EXT-MIB::cpeExtPsePortPwrConsumption'] / 1000 : null,

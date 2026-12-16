@@ -19,7 +19,10 @@ class PortPoe extends PortRelatedModel implements Keyable
     public $timestamps = false;
 
     /** The columns polling updates */
-    public const READINGS = ['consumption', 'available', 'allocated', 'peak', 'class', 'enabled', 'status'];
+    public const READINGS = ['consumption', 'allocated', 'peak', 'class', 'status'];
+
+    /** The columns only discovery updates, they change with the configuration */
+    public const SETTINGS = ['available', 'enabled'];
 
     protected $fillable = [
         'port_id',
@@ -59,6 +62,15 @@ class PortPoe extends PortRelatedModel implements Keyable
     public function hasReadings(): bool
     {
         return $this->hasPowerReadings() || $this->status !== null || $this->enabled !== null;
+    }
+
+    /**
+     * A status that tells whether PoE is enabled wins over the setting, which discovery may have read hours ago.
+     * Without either, power being drawn means it is enabled.
+     */
+    public function implyEnabled(): void
+    {
+        $this->enabled = $this->status?->impliesEnabled() ?? $this->enabled ?? ($this->consumption > 0 ? true : null);
     }
 
     /** @return Builder<Port> */
